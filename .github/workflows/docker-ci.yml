@@ -84,6 +84,49 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      - name: Test docker-compose build
-        run: docker compose build
-        if: github.event_name == 'pull_request'
+  compose-smoke:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      COMPOSE_PROJECT_NAME: chat-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Boot Compose and verify service entry points
+        shell: bash
+        run: |
+          docker compose up --build --detach
+
+          wait_for() {
+            local url="$1"
+            for attempt in {1..30}; do
+              if curl --fail --silent --max-time 2 "$url" >/dev/null; then
+                return 0
+              fi
+              sleep 2
+            done
+            echo "Timed out waiting for $url" >&2
+            return 1
+          }
+
+          wait_for http://127.0.0.1:5000/api/health
+          wait_for http://127.0.0.1:5173/
+          wait_for http://127.0.0.1:6000/mcp
+          curl --fail --silent --show-error --max-time 5 http://127.0.0.1:6000/mcp/tools |
+            jq -e '.tools | any(.name == "get_all_users")'
+          curl --fail --silent --show-error --max-time 5 \
+            -H 'Content-Type: application/json' \
+            -d '{"email":"smoke@example.invalid","username":"compose-smoke","password":"fake-smoke-password"}' \
+            http://127.0.0.1:5000/api/auth/register |
+            jq -e '.user.username == "compose-smoke"'
+
+      - name: Show Compose service status
+        if: failure()
+        run: docker compose ps --all
+
+      - name: Remove disposable Compose resources
+        if: always()
+        run: docker compose down --volumes --remove-orphans
