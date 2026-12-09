@@ -19,7 +19,6 @@ model User {
 
   conversations ConversationParticipant[]
   sentMessages     Message[]
-  receivedMessages Message[]
 }
 
 model Conversation {

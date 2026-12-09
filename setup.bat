@@ -8,7 +8,7 @@ echo [1/4] Setting up Backend...
 cd backend
 if not exist node_modules (
     echo Installing backend dependencies...
-    call npm install
+    call npm ci
 )
 copy .env.example .env 2>nul
 echo Generating Prisma client...
@@ -20,7 +20,7 @@ echo [2/4] Setting up Frontend...
 cd frontend
 if not exist node_modules (
     echo Installing frontend dependencies...
-    call npm install
+    call npm ci
 )
 copy .env.example .env 2>nul
 cd ..
@@ -30,7 +30,7 @@ echo [3/4] Setting up MCP Server...
 cd mcp-server
 if not exist node_modules (
     echo Installing MCP dependencies...
-    call npm install
+    call npm ci
 )
 copy .env.example .env 2>nul
 cd ..
