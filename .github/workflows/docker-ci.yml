@@ -123,9 +123,11 @@ jobs:
             http://127.0.0.1:5000/api/auth/register |
             jq -e '.user.username == "compose-smoke"'
 
-      - name: Show Compose service status
+      - name: Show Compose service status and backend logs
         if: failure()
-        run: docker compose ps --all
+        run: |
+          docker compose ps --all
+          timeout 10s docker compose logs --no-color --tail=80 backend
 
       - name: Remove disposable Compose resources
         if: always()
