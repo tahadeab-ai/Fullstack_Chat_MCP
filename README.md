@@ -81,7 +81,7 @@ docker run -d --name chatapp-db \
 cd backend
 
 # Install dependencies
-npm install
+npm ci
 
 # Copy environment file
 copy .env.example .env   # Windows
@@ -103,7 +103,7 @@ npm run dev
 cd frontend
 
 # Install dependencies
-npm install
+npm ci
 
 # Copy environment file
 copy .env.example .env   # Windows
@@ -119,7 +119,7 @@ npm run dev
 cd mcp-server
 
 # Install dependencies
-npm install
+npm ci
 
 # Copy environment file
 copy .env.example .env   # Windows

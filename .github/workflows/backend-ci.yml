@@ -49,9 +49,9 @@ jobs:
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/chatapp_test?schema=public
 
-      - name: Run database migrations
+      - name: Apply migrations to disposable test database
         working-directory: ./backend
-        run: npm run db:migrate
+        run: npm run db:deploy
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/chatapp_test?schema=public
 

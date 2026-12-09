@@ -40,7 +40,7 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
-    command: sh -c "npm install && npm run db:generate && npm run db:migrate && npm run dev"
+    command: sh -c "npm ci && npm run db:generate && npm run db:deploy && npm run dev"
 
   # Frontend
   frontend:
@@ -48,6 +48,7 @@ services:
       context: ./frontend
       dockerfile: Dockerfile
     container_name: chatapp-frontend
+    command: npm run dev -- --host 0.0.0.0
     environment:
       VITE_API_URL: http://localhost:5000/api
       VITE_WS_URL: http://localhost:5000
