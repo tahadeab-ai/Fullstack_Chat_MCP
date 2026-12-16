@@ -1,9 +1,13 @@
 # 💬 Real-time Chat Application
 
+[Repository license: Apache-2.0](LICENSE)
 [![Backend CI](https://github.com/tahadeab-ai/Fullstack_Chat_MCP/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/tahadeab-ai/Fullstack_Chat_MCP/actions/workflows/backend-ci.yml)
 [![Frontend CI](https://github.com/tahadeab-ai/Fullstack_Chat_MCP/actions/workflows/frontend-ci.yml/badge.svg)](https://github.com/tahadeab-ai/Fullstack_Chat_MCP/actions/workflows/frontend-ci.yml)
 [![Docker CI](https://github.com/tahadeab-ai/Fullstack_Chat_MCP/actions/workflows/docker-ci.yml/badge.svg)](https://github.com/tahadeab-ai/Fullstack_Chat_MCP/actions/workflows/docker-ci.yml)
-[![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](https://opensource.org/licenses/Apache-2.0)
+
+[React](frontend/package.json) ·
+[PostgreSQL](backend/prisma/schema.prisma) ·
+[MCP](mcp-server/package.json)
 
 A full-stack real-time messaging application with **React**, **Node.js**, **PostgreSQL**, **Socket.io**, and **MCP** (Model Context Protocol) integration for AI assistant features.
 
