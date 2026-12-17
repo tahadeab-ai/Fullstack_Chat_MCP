@@ -5,10 +5,14 @@ on:
     branches: [master, main]
     paths:
       - 'backend/**'
+      - 'mcp-server/**'
+      - '.github/workflows/backend-ci.yml'
   pull_request:
     branches: [master, main]
     paths:
       - 'backend/**'
+      - 'mcp-server/**'
+      - '.github/workflows/backend-ci.yml'
 
 jobs:
   test:
@@ -60,10 +64,17 @@ jobs:
         run: npm run lint || echo "No lint script found"
         continue-on-error: true
 
-      - name: Run tests (if available)
+      - name: Run backend tests
         working-directory: ./backend
-        run: npm test || echo "No test script found"
-        continue-on-error: true
+        run: npm test
+
+      - name: Install mcp-server dependencies
+        working-directory: ./mcp-server
+        run: npm ci
+
+      - name: Run mcp-server tests
+        working-directory: ./mcp-server
+        run: npm test
 
       - name: Build check
         working-directory: ./backend
