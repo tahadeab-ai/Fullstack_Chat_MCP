@@ -38,7 +38,7 @@ services:
     volumes:
       - ./backend:/app
       - /app/node_modules
-    command: sh -c "npm ci && npm run db:generate && npm run db:deploy && npm run dev"
+    command: sh -c "npm run db:generate && npm run db:deploy && npm run dev"
 
   # Frontend
   frontend:
