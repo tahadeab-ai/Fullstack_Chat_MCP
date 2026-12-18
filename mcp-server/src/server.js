@@ -1,12 +1,53 @@
 import express from 'express';
 import cors from 'cors';
+import crypto from 'crypto';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
 const app = express();
-app.use(cors());
-app.use(express.json());
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || process.env.FRONTEND_URL || 'http://localhost:5173')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
+  })
+);
+app.use(express.json({ limit: '256kb' }));
+
+function requireMcpAuth(req, res, next) {
+  const expectedKey = process.env.MCP_API_KEY;
+  if (expectedKey) {
+    const providedKey = req.headers['x-mcp-api-key'];
+    if (typeof providedKey !== 'string') {
+      return res.status(401).json({ error: 'Unauthorized' });
+    }
+    const a = Buffer.from(providedKey);
+    const b = Buffer.from(expectedKey);
+    if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+      return res.status(403).json({ error: 'Forbidden' });
+    }
+  }
+
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'Authorization Bearer token required' });
+  }
+  req.userAuthHeader = authHeader;
+  next();
+}
+
+app.use('/mcp', requireMcpAuth);
 
 // MCP Server Info
 const MCP_SERVER_INFO = {
@@ -148,18 +189,22 @@ app.post('/mcp/tools/execute', async (req, res) => {
 
     switch (toolName) {
       case 'get_user_info': {
-        const response = await fetch(`${process.env.CHAT_API_URL}/users/${args.userId}`, {
-          headers: { Authorization: `Bearer ${args.token}` },
-        });
+        const response = await fetch(
+          `${process.env.CHAT_API_URL}/users/${encodeURIComponent(args.userId)}`,
+          {
+            headers: { Authorization: req.userAuthHeader },
+          }
+        );
         result = await response.json();
         break;
       }
 
       case 'get_conversation_messages': {
+        const safeLimit = Math.min(Math.max(parseInt(args.limit, 10) || 50, 1), 100);
         const response = await fetch(
-          `${process.env.CHAT_API_URL}/messages/conversation/${args.conversationId}?limit=${args.limit || 50}`,
+          `${process.env.CHAT_API_URL}/messages/conversation/${encodeURIComponent(args.conversationId)}?limit=${safeLimit}`,
           {
-            headers: { Authorization: `Bearer ${args.token}` },
+            headers: { Authorization: req.userAuthHeader },
           }
         );
         result = await response.json();
@@ -171,7 +216,7 @@ app.post('/mcp/tools/execute', async (req, res) => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${args.token}`,
+            Authorization: req.userAuthHeader,
           },
           body: JSON.stringify({
             conversationId: args.conversationId,
@@ -187,7 +232,7 @@ app.post('/mcp/tools/execute', async (req, res) => {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            Authorization: `Bearer ${args.token}`,
+            Authorization: req.userAuthHeader,
           },
           body: JSON.stringify({
             participantIds: args.participantIds,
@@ -201,7 +246,7 @@ app.post('/mcp/tools/execute', async (req, res) => {
 
       case 'get_all_users': {
         const response = await fetch(`${process.env.CHAT_API_URL}/users`, {
-          headers: { Authorization: `Bearer ${args.token}` },
+          headers: { Authorization: req.userAuthHeader },
         });
         result = await response.json();
         break;
@@ -214,7 +259,7 @@ app.post('/mcp/tools/execute', async (req, res) => {
     res.json({ success: true, result });
   } catch (error) {
     console.error('Tool execution error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -228,7 +273,7 @@ app.get('/mcp/resources/:uri', async (req, res) => {
     switch (uri) {
       case 'chat://users': {
         const response = await fetch(`${process.env.CHAT_API_URL}/users`, {
-          headers: { Authorization: `Bearer ${req.query.token}` },
+          headers: { Authorization: req.userAuthHeader },
         });
         content = await response.json();
         break;
@@ -236,7 +281,7 @@ app.get('/mcp/resources/:uri', async (req, res) => {
 
       case 'chat://conversations': {
         const response = await fetch(`${process.env.CHAT_API_URL}/conversations`, {
-          headers: { Authorization: `Bearer ${req.query.token}` },
+          headers: { Authorization: req.userAuthHeader },
         });
         content = await response.json();
         break;
@@ -249,7 +294,7 @@ app.get('/mcp/resources/:uri', async (req, res) => {
     res.json({ content });
   } catch (error) {
     console.error('Resource fetch error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -270,7 +315,7 @@ app.post('/mcp/prompts/execute', async (req, res) => {
         const response = await fetch(
           `${process.env.CHAT_API_URL}/messages/conversation/${args.conversationId}?limit=100`,
           {
-            headers: { Authorization: `Bearer ${args.token}` },
+            headers: { Authorization: req.userAuthHeader },
           }
         );
         const messages = await response.json();
@@ -289,7 +334,7 @@ app.post('/mcp/prompts/execute', async (req, res) => {
     res.json({ success: true, result });
   } catch (error) {
     console.error('Prompt execution error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -311,7 +356,7 @@ app.post('/mcp/chat', async (req, res) => {
     res.json(aiResponse);
   } catch (error) {
     console.error('AI chat error:', error);
-    res.status(500).json({ error: error.message });
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
