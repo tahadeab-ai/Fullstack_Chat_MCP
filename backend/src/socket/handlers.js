@@ -43,6 +43,21 @@ export function setupSocketHandlers(io) {
 
     // Handle joining a conversation room
     socket.on('conversation:join', async ({ conversationId }) => {
+      if (!conversationId) {
+        socket.emit('conversation:error', { code: 'FORBIDDEN' });
+        return;
+      }
+
+      const membership = await prisma.conversationParticipant.findFirst({
+        where: { conversationId, userId: socket.user.userId },
+        select: { id: true },
+      });
+
+      if (!membership) {
+        socket.emit('conversation:error', { code: 'FORBIDDEN' });
+        return;
+      }
+
       socket.join(conversationId);
       console.log(`User ${socket.user.userId} joined conversation ${conversationId}`);
     });
