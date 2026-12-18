@@ -66,11 +66,17 @@ router.post('/', authenticateToken, async (req, res) => {
       const existingConversation = await prisma.conversation.findFirst({
         where: {
           type: 'direct',
-          participants: {
-            every: {
-              userId: { in: [req.user.userId, participantIds[0]] },
+          AND: [
+            { participants: { some: { userId: req.user.userId } } },
+            { participants: { some: { userId: participantIds[0] } } },
+            {
+              participants: {
+                every: {
+                  userId: { in: [req.user.userId, participantIds[0]] },
+                },
+              },
             },
-          },
+          ],
         },
       });
 
