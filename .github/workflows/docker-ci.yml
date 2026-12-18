@@ -117,8 +117,13 @@ jobs:
 
           wait_for() {
             local url="$1"
+            local auth_header="${2:-}"
             for attempt in {1..30}; do
-              if curl --fail --silent --max-time 2 "$url" >/dev/null; then
+              if [ -n "$auth_header" ]; then
+                if curl --fail --silent --max-time 2 -H "$auth_header" "$url" >/dev/null; then
+                  return 0
+                fi
+              elif curl --fail --silent --max-time 2 "$url" >/dev/null; then
                 return 0
               fi
               sleep 2
@@ -127,10 +132,11 @@ jobs:
             return 1
           }
 
+          SMOKE_AUTH="Authorization: Bearer smoke"
           wait_for http://127.0.0.1:5000/api/health
           wait_for http://127.0.0.1:5173/
-          wait_for http://127.0.0.1:6000/mcp
-          curl --fail --silent --show-error --max-time 5 http://127.0.0.1:6000/mcp/tools |
+          wait_for http://127.0.0.1:6000/mcp "$SMOKE_AUTH"
+          curl --fail --silent --show-error --max-time 5 -H "$SMOKE_AUTH" http://127.0.0.1:6000/mcp/tools |
             jq -e '.tools | any(.name == "get_all_users")'
           curl --fail --silent --show-error --max-time 5 \
             -H 'Content-Type: application/json' \
