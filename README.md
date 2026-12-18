@@ -270,7 +270,7 @@ CHAT_API_URL=http://localhost:5000/api
 
 ## 📝 License
 
-MIT License - feel free to use this project for learning or production!
+Apache-2.0 License - see [LICENSE](LICENSE) for details.
 
 ## 🤝 Contributing
 

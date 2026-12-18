@@ -9,6 +9,7 @@ router.get('/conversation/:conversationId', authenticateToken, async (req, res) 
   try {
     const { conversationId } = req.params;
     const { limit = 50, cursor } = req.query;
+    const safeLimit = Math.min(Math.max(parseInt(limit, 10) || 50, 1), 100);
 
     // Verify user is participant
     const participant = await prisma.conversationParticipant.findFirst({
@@ -27,7 +28,7 @@ router.get('/conversation/:conversationId', authenticateToken, async (req, res) 
       messages = await prisma.message.findMany({
         where: { conversationId },
         orderBy: { createdAt: 'desc' },
-        take: parseInt(limit),
+        take: safeLimit,
         skip: 1,
         cursor: { id: cursor },
         include: {
@@ -44,7 +45,7 @@ router.get('/conversation/:conversationId', authenticateToken, async (req, res) 
       messages = await prisma.message.findMany({
         where: { conversationId },
         orderBy: { createdAt: 'desc' },
-        take: parseInt(limit),
+        take: safeLimit,
         include: {
           sender: {
             select: {
@@ -68,6 +69,9 @@ router.get('/conversation/:conversationId', authenticateToken, async (req, res) 
 router.post('/', authenticateToken, async (req, res) => {
   try {
     const { conversationId, content, type = 'text' } = req.body;
+    if (typeof content !== 'string' || content.trim().length === 0 || content.length > 4000) {
+      return res.status(400).json({ error: 'Message content must be between 1 and 4000 characters' });
+    }
 
     if (!content || !conversationId) {
       return res.status(400).json({ error: 'Content and conversationId required' });

@@ -105,6 +105,8 @@ jobs:
       contents: read
     env:
       COMPOSE_PROJECT_NAME: chat-smoke-${{ github.run_id }}-${{ github.run_attempt }}
+      POSTGRES_PASSWORD: smoke-postgres-password
+      JWT_SECRET: smoke-jwt-secret-value
     steps:
       - uses: actions/checkout@v4
 

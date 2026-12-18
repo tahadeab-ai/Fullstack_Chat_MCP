@@ -9,7 +9,7 @@ const router = express.Router();
 const registerSchema = z.object({
   email: z.string().email(),
   username: z.string().min(3).max(30),
-  password: z.string().min(6),
+  password: z.string().min(12),
 });
 
 const loginSchema = z.object({
@@ -39,11 +39,11 @@ router.post('/register', async (req, res) => {
       data: { email, username, password: hashedPassword },
     });
 
-    // Generate token
+    // Generate short-lived token (1h TTL; client Socket.IO & Bearer flow reads token)
     const token = jwt.sign(
       { userId: user.id, email: user.email },
       process.env.JWT_SECRET,
-      { expiresIn: '7d' }
+      { expiresIn: '1h' }
     );
 
     res.status(201).json({
@@ -83,11 +83,11 @@ router.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    // Generate token
+    // Generate short-lived token (1h TTL; client Socket.IO & Bearer flow reads token)
     const token = jwt.sign(
       { userId: user.id, email: user.email },
       process.env.JWT_SECRET,
-      { expiresIn: '7d' }
+      { expiresIn: '1h' }
     );
 
     // Update user status

@@ -13,7 +13,6 @@ router.get('/', authenticateToken, async (req, res) => {
       },
       select: {
         id: true,
-        email: true,
         username: true,
         avatar: true,
         status: true,
@@ -63,7 +62,6 @@ router.put('/profile', authenticateToken, async (req, res) => {
       data: { username, avatar },
       select: {
         id: true,
-        email: true,
         username: true,
         avatar: true,
         status: true,

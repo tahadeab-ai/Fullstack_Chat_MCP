@@ -6,11 +6,9 @@ services:
     image: postgres:15-alpine
     container_name: chatapp-db
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: chatapp
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-chatapp}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -28,8 +26,8 @@ services:
     environment:
       PORT: 5000
       NODE_ENV: development
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/chatapp?schema=public
-      JWT_SECRET: your-super-secret-jwt-key-change-in-production
+      DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}@postgres:5432/${POSTGRES_DB:-chatapp}?schema=public
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       FRONTEND_URL: http://localhost:5173
       MCP_SERVER_URL: http://mcp-server:6000
     ports:

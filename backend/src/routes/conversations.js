@@ -66,11 +66,17 @@ router.post('/', authenticateToken, async (req, res) => {
       const existingConversation = await prisma.conversation.findFirst({
         where: {
           type: 'direct',
-          participants: {
-            every: {
-              userId: { in: [req.user.userId, participantIds[0]] },
+          AND: [
+            { participants: { some: { userId: req.user.userId } } },
+            { participants: { some: { userId: participantIds[0] } } },
+            {
+              participants: {
+                every: {
+                  userId: { in: [req.user.userId, participantIds[0]] },
+                },
+              },
             },
-          },
+          ],
         },
       });
 
@@ -175,10 +181,26 @@ router.post('/:id/participants', authenticateToken, async (req, res) => {
     const { userId } = req.body;
     const conversation = await prisma.conversation.findUnique({
       where: { id: req.params.id },
+      include: { participants: true },
     });
 
     if (!conversation || conversation.type !== 'group') {
       return res.status(400).json({ error: 'Can only add participants to group conversations' });
+    }
+
+    const isRequesterParticipant = conversation.participants.some(
+      (p) => p.userId === req.user.userId
+    );
+    if (!isRequesterParticipant) {
+      return res.status(403).json({ error: 'Access denied' });
+    }
+
+    const targetUser = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    });
+    if (!targetUser) {
+      return res.status(404).json({ error: 'User not found' });
     }
 
     const participant = await prisma.conversationParticipant.create({
