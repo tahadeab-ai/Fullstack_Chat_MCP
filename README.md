@@ -43,6 +43,15 @@ A full-stack real-time messaging application with **React**, **Node.js**, **Post
                     └─────────────┘
 ```
 
+### Real-Time MCP Chat Flow
+
+```mermaid
+flowchart LR
+    UI["React + Vite Frontend"] <-->|WebSocket| API["Express + Socket.io Backend"]
+    API <--> DB["PostgreSQL (Prisma ORM)"]
+    API <-->|Tool Calls| MCP["MCP Server (AI Tools)"]
+```
+
 ## 🚀 Quick Start
 
 ### Option 1: Docker (Recommended)
@@ -281,3 +290,7 @@ Apache-2.0 License - see [LICENSE](LICENSE) for details.
 5. Create a Pull Request
 
 ---
+
+---
+
+**Author:** Taha Dhiab (`tahadeab60@gmail.com`) · [GitHub](https://github.com/tahadeab-ai) · [Hugging Face](https://huggingface.co/tahadhiab) · [LinkedIn](https://www.linkedin.com/in/taha-dhiab)
